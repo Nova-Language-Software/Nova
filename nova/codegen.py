@@ -79,6 +79,7 @@ class CodeGenerator:
         self.printers["error"] = self.printers["string"]
         self.print_space = declare("nova_print_space", self.void, [])
         self.print_nl = declare("nova_print_nl", self.void, [])
+        self.nova_init_console = declare("nova_init_console", self.void, [])
         self.str_concat = declare("nova_str_concat", self.ptr, [self.ptr, self.ptr])
         self.str_eq = declare("nova_str_eq", self.i32, [self.ptr, self.ptr])
         self.error_new = declare("nova_error_new", self.ptr, [self.ptr])
@@ -121,6 +122,7 @@ class CodeGenerator:
         self.builder = ir.IRBuilder(entry)
         self._reset_function_state()
         self.current_function = None
+        self.builder.call(self.nova_init_console, [])
 
         for declaration in globals_:
             value = self.coerce(self.expr(declaration.init), declaration.init_type, declaration.type_name)

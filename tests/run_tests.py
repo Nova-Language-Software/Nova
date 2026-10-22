@@ -161,6 +161,11 @@ print("a" + "b" + "c")
         "nova true true\nabc\n",
     ),
     (
+        "unicode_strings",
+        'print("Документы — файл")',
+        "Документы — файл\n",
+    ),
+    (
         "string_backslash_escape",
         r'''
 var path: string = "C:\\Nova\\bin"

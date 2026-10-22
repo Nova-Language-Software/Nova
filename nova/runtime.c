@@ -8,6 +8,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 /* Stack scanning uses a conservative frame-pointer range.  This avoids
    platform-specific stack limit APIs while still finding heap references. */
@@ -15,6 +18,13 @@
 /* Forward declarations. */
 void *nova_alloc(size_t size, int kind);
 void nova_gc(void);
+
+void nova_init_console(void) {
+#ifdef _WIN32
+    /* Nova strings are UTF-8; make Windows console output decode those bytes. */
+    SetConsoleOutputCP(CP_UTF8);
+#endif
+}
 
 static void nova_fail(const char *message) {
     fprintf(stderr, "nova: %s\n", message);
