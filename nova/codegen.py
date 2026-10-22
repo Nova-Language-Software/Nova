@@ -61,6 +61,7 @@ class CodeGenerator:
         self.scopes: List[Dict[str, ir.AllocaInstr]] = []
         self.loop_stack: List[Tuple[ir.BasicBlock, ir.BasicBlock]] = []
         self.string_globals: Dict[str, ir.GlobalVariable] = {}
+        self.global_slots: Dict[str, ir.GlobalVariable] = {}
 
         self._declare_runtime()
 
@@ -75,10 +76,13 @@ class CodeGenerator:
             "bool": declare("nova_print_bool", self.void, [self.i32]),
             "string": declare("nova_print_str", self.void, [self.ptr]),
         }
+        self.printers["error"] = self.printers["string"]
         self.print_space = declare("nova_print_space", self.void, [])
         self.print_nl = declare("nova_print_nl", self.void, [])
         self.str_concat = declare("nova_str_concat", self.ptr, [self.ptr, self.ptr])
         self.str_eq = declare("nova_str_eq", self.i32, [self.ptr, self.ptr])
+        self.error_new = declare("nova_error_new", self.ptr, [self.ptr])
+        self.error_message = declare("nova_error_message", self.ptr, [self.ptr])
         self.int_add = declare("nova_int_add", self.i64, [self.i64, self.i64])
         self.int_sub = declare("nova_int_sub", self.i64, [self.i64, self.i64])
         self.int_mul = declare("nova_int_mul", self.i64, [self.i64, self.i64])
@@ -99,6 +103,13 @@ class CodeGenerator:
     # -- public API --------------------------------------------------------
     def generate(self, program: ast.Program) -> str:
         functions = [s for s in program.statements if isinstance(s, ast.FuncDecl)]
+        globals_ = [s for s in program.statements if isinstance(s, ast.VarDecl)]
+
+        for declaration in globals_:
+            slot = ir.GlobalVariable(self.module, self.llvm_type(declaration.type_name), declaration.symbol)
+            slot.linkage = "internal"
+            slot.initializer = ir.Constant(self.llvm_type(declaration.type_name), None)
+            self.global_slots[declaration.symbol] = slot
 
         self._declare_functions(functions)
 
@@ -110,6 +121,10 @@ class CodeGenerator:
         self.builder = ir.IRBuilder(entry)
         self._reset_function_state()
         self.current_function = None
+
+        for declaration in globals_:
+            value = self.coerce(self.expr(declaration.init), declaration.init_type, declaration.type_name)
+            self.builder.store(value, self.global_slots[declaration.symbol])
 
         entry_symbol = program.entry_symbol
         if not entry_symbol or entry_symbol not in self.functions:
@@ -455,8 +470,12 @@ class CodeGenerator:
             return self.string_pointer(node.value)
         if isinstance(node, ast.BoolLit):
             return ir.Constant(self.i1, node.value)
+        if isinstance(node, ast.NilLit):
+            return ir.Constant(self.ptr, None)
         if isinstance(node, ast.Var):
             return self.builder.load(self.lookup(node.name, node), name=node.name)
+        if isinstance(node, ast.QualifiedVar):
+            return self.builder.load(self.global_slots[node.symbol], name=node.name)
         if isinstance(node, ast.ArrayLit):
             return self.emit_array_literal(node)
         if isinstance(node, ast.Index):
@@ -480,6 +499,12 @@ class CodeGenerator:
         if isinstance(node, ast.Call) and node.name == "gc":
             self.builder.call(self.nova_gc, [])
             return ir.Constant(self.i64, 0)
+        if isinstance(node, ast.Call) and node.module == "errors" and node.name == "New":
+            return self.builder.call(self.error_new, [self.expr(node.args[0])])
+        if isinstance(node, ast.Call) and node.name == "Message" and (node.module is not None or node.receiver is not None):
+            receiver = (self.expr(node.receiver) if node.receiver is not None
+                        else self.builder.load(self.lookup(node.module, node), name=node.module))
+            return self.builder.call(self.error_message, [receiver])
         if isinstance(node, ast.Call):
             return self.emit_call(node)
         if isinstance(node, ast.Unary):
@@ -753,6 +778,7 @@ class CodeGenerator:
             "float": self.f64,
             "bool": self.i1,
             "string": self.ptr,
+            "error": self.ptr,
         }[type_name]
 
     def function_return_type(self, decl: ast.FuncDecl) -> ir.Type:
@@ -783,6 +809,8 @@ class CodeGenerator:
             return value
         if from_type == "int" and to_type == "float":
             return self.builder.sitofp(value, self.f64)
+        if from_type == "nil" and to_type == "error":
+            return value
         if to_type == "any":
             struct_type = ir.LiteralStructType([self.i32, self.i64, self.f64, self.ptr])
             raw = self.builder.call(self.nova_alloc, [ir.Constant(self.i64, 32), ir.Constant(self.i32, 3)])

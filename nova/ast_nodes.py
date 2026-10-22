@@ -35,8 +35,21 @@ class BoolLit(Node):
 
 
 @dataclass
+class NilLit(Node):
+    """The null value, which may only be used with the ``error`` type."""
+
+
+@dataclass
 class Var(Node):
     name: str = ""
+
+
+@dataclass
+class QualifiedVar(Node):
+    module: str = ""
+    name: str = ""
+    symbol: str = ""
+    type_name: str = ""
 
 
 @dataclass
@@ -89,6 +102,7 @@ class Call(Node):
     # Kept separately so editor tooling can offer hover/definition on the name.
     name_line: int = 0
     name_col: int = 0
+    receiver: Any = None
 
 
 # ----------------------------------------------------------------- statements
@@ -147,6 +161,8 @@ class VarDecl(Node):
     # Position of the variable name, not the ``var`` keyword.
     name_line: int = 0
     name_col: int = 0
+    public: bool = False
+    symbol: str = ""
 
 
 @dataclass

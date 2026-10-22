@@ -146,6 +146,18 @@ int nova_str_eq(const char *left, const char *right) {
     return strcmp(left, right) == 0;
 }
 
+const char *nova_error_new(const char *message) {
+    const char *text = message ? message : "";
+    size_t size = strlen(text) + 1;
+    char *error = (char *)nova_alloc(size, 0);
+    memcpy(error, text, size);
+    return error;
+}
+
+const char *nova_error_message(const char *error) {
+    return error ? error : "";
+}
+
 /* ------------------------------------------------------------------ */
 /* Conservative mark-and-sweep allocator.                              */
 /* ------------------------------------------------------------------ */

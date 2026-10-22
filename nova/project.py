@@ -177,6 +177,7 @@ class Package:
     is_main: bool
     files: List[SourceFile] = field(default_factory=list)
     functions: Dict[str, ast.FuncDecl] = field(default_factory=dict)
+    variables: Dict[str, ast.VarDecl] = field(default_factory=dict)
     index: int = 0
 
 
@@ -370,6 +371,12 @@ class _Loader:
     def _collect_functions(self, package: Package) -> None:
         for source in package.files:
             for decl in source.program.statements:
+                if isinstance(decl, ast.VarDecl):
+                    if decl.name in package.variables:
+                        raise NovaError(f"variable '{decl.name}' is already defined in package '{package.name}'", path=str(source.path), line=decl.line, col=decl.col, length=len(decl.name))
+                    decl.symbol = f"nova_global_{package.index}_{decl.name}"
+                    package.variables[decl.name] = decl
+                    continue
                 if not isinstance(decl, ast.FuncDecl):
                     continue
                 if decl.name.startswith("nova_"):
@@ -601,6 +608,8 @@ class _Loader:
                 for decl in source.program.statements:
                     if isinstance(decl, ast.FuncDecl) and not decl.external:
                         self._rewrite_statement(decl.body, source, package)
+                    elif isinstance(decl, ast.VarDecl):
+                        self._rewrite_expression(decl.init, source, package)
 
         functions = [
             decl
@@ -609,9 +618,13 @@ class _Loader:
             for decl in source.program.statements
             if isinstance(decl, ast.FuncDecl)
         ]
+        globals_ = [
+            decl for package in self.packages for source in package.files
+            for decl in source.program.statements if isinstance(decl, ast.VarDecl)
+        ]
         program = ast.Program(
             package=TOP_LEVEL_PACKAGE,
-            statements=functions,
+            statements=[*globals_, *functions],
             entry_symbol=entry.symbol,
             function_names={decl.name for decl in functions},
             line=1,
@@ -672,9 +685,23 @@ class _Loader:
         if node is None:
             return
         if isinstance(node, ast.Call):
-            self._resolve_call(node, source, package)
+            if node.receiver is None:
+                self._resolve_call(node, source, package)
+            else:
+                self._rewrite_expression(node.receiver, source, package)
             for arg in node.args:
                 self._rewrite_expression(arg, source, package)
+        elif isinstance(node, ast.QualifiedVar):
+            target = source.aliases.get(node.module)
+            if target is None:
+                self._error(f"unknown package alias '{node.module}'; import it in this file", node, source.path)
+            declaration = target.variables.get(node.name)
+            if declaration is None:
+                self._error(f"package '{node.module}' has no variable '{node.name}'", node, source.path)
+            if not declaration.public:
+                self._error(f"variable '{node.module}.{node.name}' is private in package '{target.name}'", node, source.path)
+            node.symbol = declaration.symbol
+            node.type_name = declaration.type_name
         elif isinstance(node, ast.Unary):
             self._rewrite_expression(node.operand, source, package)
         elif isinstance(node, ast.Binary):
@@ -695,6 +722,18 @@ class _Loader:
         if node.module is None and node.name in ("len", "type", "gc"):
             node.symbol = node.name
             node.display_name = node.name
+            return
+
+        # Error construction and Error.Message() are built-ins as well.  The
+        # latter is resolved by the type checker because its receiver is a
+        # local variable rather than a package alias.
+        if node.module == "errors" and node.name == "New":
+            node.symbol = "errors.New"
+            node.display_name = "errors.New"
+            return
+        if node.module is not None and node.name == "Message":
+            node.symbol = "error.Message"
+            node.display_name = f"{node.module}.Message"
             return
 
         if node.module is not None:
@@ -765,5 +804,3 @@ def load_project(root: Path) -> LoadedProject:
 def load_standalone(path: Path) -> LoadedProject:
     path = path.resolve()
     return _Loader(path.parent, None).load_standalone(path)
-
-

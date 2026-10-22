@@ -55,9 +55,11 @@
       }
     },
     "builtin-functions": {
-      "match": "\\b(print|len|type|gc)\\s*(?=\\()",
-      "captures": {
-        "1": { "name": "support.function.builtin.nova" }
+          "match": "\\b(print|len|type|gc)\\s*(?=\\()|\\b(errors)\\s*\\.\\s*(New)\\s*(?=\\()",
+          "captures": {
+            "1": { "name": "support.function.builtin.nova" },
+            "2": { "name": "support.module.builtin.nova" },
+            "3": { "name": "support.function.builtin.nova" }
       }
     },
     "function-calls": {
@@ -79,6 +81,17 @@
     },
     "strings": {
       "patterns": [
+        {
+          "name": "string.quoted.raw.nova",
+          "begin": "``",
+          "end": "``",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.nova" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.nova" }
+          }
+        },
         {
           "name": "string.quoted.double.nova",
           "begin": "\"",
@@ -111,13 +124,13 @@
       ]
     },
     "types": {
-      "match": "\\b(int|float|bool|string|void|any)\\b",
+      "match": "\\b(int|float|bool|string|error|void|any)\\b",
       "captures": {
         "1": { "name": "storage.type.nova" }
       }
     },
     "boolean-literals": {
-      "match": "\\b(true|false)\\b",
+      "match": "\\b(true|false|nil)\\b",
       "captures": {
         "1": { "name": "constant.language.boolean.nova" }
       }

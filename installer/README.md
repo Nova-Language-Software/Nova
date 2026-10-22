@@ -60,6 +60,19 @@ set NOVA_MINGW_DIR=C:\path\to\mingw64
 From the repository root:
 
 ```console
+make msi
+```
+
+This invokes the installer builder for the current source tree.  You can pass
+its optional arguments through `MSI_ARGS`, for example:
+
+```console
+make msi MSI_ARGS="--skip-build"
+```
+
+The direct command remains available:
+
+```console
 python installer\build_installer.py
 ```
 

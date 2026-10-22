@@ -12,8 +12,10 @@ KEYWORDS = {
     "float",
     "bool",
     "string",
+    "error",
     "true",
     "false",
+    "nil",
     "print",
     "if",
     "else",
@@ -137,6 +139,10 @@ class Lexer:
                 self.string()
                 continue
 
+            if ch == "`" and self.peek(1) == "`":
+                self.raw_string()
+                continue
+
             two = self.source[self.pos:self.pos + 2]
             if two in TWO_CHAR_OPS:
                 self.add(two, two, self.line, self.col, 2)
@@ -213,6 +219,28 @@ class Lexer:
                 self.advance()
                 continue
             chars.append(ch)
+            self.advance()
+
+        self.add("string_lit", "".join(chars), line, col, self.col - col)
+
+    def raw_string(self) -> None:
+        """Scan a raw string delimited by a pair of backticks.
+
+        Raw strings preserve every character between their delimiters, including
+        backslashes, quotes, and newlines. A single backtick is ordinary text;
+        two consecutive backticks close the literal.
+        """
+        line, col = self.line, self.col
+        self.advance(2)  # opening ``
+        chars: List[str] = []
+
+        while True:
+            if self.peek() == "":
+                self.error("unterminated raw string literal", line, col, 2)
+            if self.peek() == "`" and self.peek(1) == "`":
+                self.advance(2)
+                break
+            chars.append(self.peek())
             self.advance()
 
         self.add("string_lit", "".join(chars), line, col, self.col - col)

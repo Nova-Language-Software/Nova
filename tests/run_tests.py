@@ -161,6 +161,43 @@ print("a" + "b" + "c")
         "nova true true\nabc\n",
     ),
     (
+        "string_backslash_escape",
+        r'''
+var path: string = "C:\\Nova\\bin"
+print(path)
+''',
+        "C:\\Nova\\bin\n",
+    ),
+    (
+        "raw_strings",
+        r'''
+var path: string = ``C:\Nova\bin``
+var text: string = ``first line
+second "line"``
+print(path)
+print(text)
+''',
+        "C:\\Nova\\bin\nfirst line\nsecond \"line\"\n",
+    ),
+    (
+        "errors",
+        '''
+func validate(ok: bool) -> error {
+    if (ok) {
+        return errors.New("validation failed")
+    }
+    return errors.New("not valid")
+}
+
+var first: error = errors.New("missing file")
+var second: error = errors.New("missing file")
+var result: error = validate(true)
+print(first.Message(), result.Message(), first == second)
+print(first != nil, nil == errors.New("another error"))
+''',
+        "missing file validation failed false\ntrue false\n",
+    ),
+    (
         "assignment",
         """
 var x: int = 1
@@ -539,6 +576,22 @@ NEGATIVE = [
     ("bad_assignment_target", "1 = 2", "invalid assignment target"),
     ("missing_annotation", "var x = 1", "expected ':'"),
     ("unterminated_string", 'print("abc)', "unterminated string"),
+    ("unterminated_raw_string", "print(``abc)", "unterminated raw string"),
+    (
+        "error_string_comparison",
+        'var err: error = errors.New("failed")\nprint(err == "failed")',
+        "cannot compare error with string",
+    ),
+    (
+        "error_message_receiver",
+        'var text: string = "failed"\nprint(text.Message())',
+        "only defined for error",
+    ),
+    (
+        "nil_only_for_error",
+        "var number: int = nil",
+        "type mismatch",
+    ),
     ("bad_assignment_type", 'var s: string = "a"\ns = 1', "cannot assign"),
     ("print_unknown", "print(zzz)", "undefined variable"),
     ("undefined_function", "print(nope(1))", "undefined function"),
@@ -744,6 +797,27 @@ func main() -> void {
 ]
 
 PROJECT_POSITIVE = [
+    (
+        "project_imports_public_error_variable",
+        "test/public-error-variable",
+        {
+            "src/main.nv": '''
+package main
+
+import "com.test/fs"
+
+func main() -> void {
+    print(fs.ErrNotPermission.Message())
+}
+''',
+            "libs/com.test/fs/fs.nv": '''
+package fs
+
+public var ErrNotPermission: error = errors.New("permission denied")
+''',
+        },
+        "permission denied\n",
+    ),
     (
         "project_imports_public",
         "test/imports",

@@ -65,8 +65,10 @@ KEYWORDS = [
     "float",
     "bool",
     "string",
+    "error",
     "true",
     "false",
+    "nil",
     "and",
     "or",
     "not",
@@ -74,6 +76,7 @@ KEYWORDS = [
     "type",
     "any",
     "gc",
+    "errors",
 ]
 
 _MISSING = object()
@@ -258,10 +261,19 @@ def _leading_comment(lines: Sequence[str], line1: int) -> str:
 def _trailing_comment(lines: Sequence[str], line1: int) -> str:
     value = _line_text(lines, max(0, line1 - 1))
     in_string = False
+    in_raw_string = False
     escaped = False
     index = 0
     while index < len(value):
         char = value[index]
+        next_char = value[index + 1] if index + 1 < len(value) else ""
+        if in_raw_string:
+            if char == "`" and next_char == "`":
+                in_raw_string = False
+                index += 2
+                continue
+            index += 1
+            continue
         if in_string:
             if escaped:
                 escaped = False
@@ -272,6 +284,10 @@ def _trailing_comment(lines: Sequence[str], line1: int) -> str:
         else:
             if char == '"':
                 in_string = True
+            elif char == "`" and next_char == "`":
+                in_raw_string = True
+                index += 2
+                continue
             elif char == "/" and index + 1 < len(value) and value[index + 1] == "/":
                 return value[index + 2:].strip()
         index += 1
@@ -714,6 +730,7 @@ def _find_block_end(lines: Sequence[str], start_line: int) -> int:
     depth = 0
     started = False
     in_string = False
+    in_raw_string = False
     escaped = False
     in_line_comment = False
     in_block_comment = False
@@ -733,6 +750,13 @@ def _find_block_end(lines: Sequence[str], start_line: int) -> int:
                     continue
                 index += 1
                 continue
+            if in_raw_string:
+                if char == "`" and next_char == "`":
+                    in_raw_string = False
+                    index += 2
+                    continue
+                index += 1
+                continue
             if in_string:
                 if escaped:
                     escaped = False
@@ -744,6 +768,10 @@ def _find_block_end(lines: Sequence[str], start_line: int) -> int:
                 continue
             if char == '"':
                 in_string = True
+            elif char == "`" and next_char == "`":
+                in_raw_string = True
+                index += 2
+                continue
             elif char == "/" and next_char == "/":
                 in_line_comment = True
                 break
@@ -1354,6 +1382,7 @@ def _find_call_context(prefix: str) -> Optional[Tuple[str, int, int]]:
     """
     parentheses: List[int] = []
     in_string = False
+    in_raw_string = False
     escaped = False
     in_line_comment = False
     in_block_comment = False
@@ -1373,6 +1402,13 @@ def _find_call_context(prefix: str) -> Optional[Tuple[str, int, int]]:
                 continue
             index += 1
             continue
+        if in_raw_string:
+            if char == "`" and next_char == "`":
+                in_raw_string = False
+                index += 2
+                continue
+            index += 1
+            continue
         if in_string:
             if escaped:
                 escaped = False
@@ -1384,6 +1420,10 @@ def _find_call_context(prefix: str) -> Optional[Tuple[str, int, int]]:
             continue
         if char == '"':
             in_string = True
+        elif char == "`" and next_char == "`":
+            in_raw_string = True
+            index += 2
+            continue
         elif char == "/" and next_char == "/":
             in_line_comment = True
             index += 2
@@ -1419,10 +1459,19 @@ def _count_top_level_commas(text: str) -> int:
     depth = 0
     count = 0
     in_string = False
+    in_raw_string = False
     escaped = False
     index = 0
     while index < len(text):
         char = text[index]
+        next_char = text[index + 1] if index + 1 < len(text) else ""
+        if in_raw_string:
+            if char == "`" and next_char == "`":
+                in_raw_string = False
+                index += 2
+                continue
+            index += 1
+            continue
         if in_string:
             if escaped:
                 escaped = False
@@ -1434,6 +1483,10 @@ def _count_top_level_commas(text: str) -> int:
             continue
         if char == '"':
             in_string = True
+        elif char == "`" and next_char == "`":
+            in_raw_string = True
+            index += 2
+            continue
         elif char == "(" or char == "[" or char == "{":
             depth += 1
         elif char == ")" or char == "]" or char == "}":

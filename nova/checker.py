@@ -13,7 +13,7 @@ from . import ast_nodes as ast
 from .diagnostics import NovaError
 
 NUMERIC = {"int", "float"}
-TYPES = {"int", "float", "bool", "string", "any"}
+TYPES = {"int", "float", "bool", "string", "error", "any"}
 PRINTABLE = TYPES
 
 
@@ -33,6 +33,7 @@ INT_MAX = 2 ** 63 - 1
 
 COERCIONS = {("float", "int")}
 ANY_SCALARS = {"int", "float", "bool", "string"}
+NIL = "nil"
 
 
 def is_assignable(expected: str, actual: str) -> bool:
@@ -44,6 +45,8 @@ def is_assignable(expected: str, actual: str) -> bool:
     if expected == actual:
         return True
     if (expected, actual) in COERCIONS:
+        return True
+    if expected == "error" and actual == NIL:
         return True
     if expected == "any" and actual in ANY_SCALARS:
         return True
@@ -112,6 +115,8 @@ class Checker:
             return max(1, len(node.value) + 2)
         if isinstance(node, ast.BoolLit):
             return 4 if node.value else 5
+        if isinstance(node, ast.NilLit):
+            return 3
         if isinstance(node, ast.Call):
             return max(1, len(node.name))
         if isinstance(node, ast.FuncDecl):
@@ -151,6 +156,14 @@ class Checker:
     def check(self, program: ast.Program) -> ast.Program:
         self.collect_functions(program)
         self.function_names |= set(getattr(program, "function_names", ()))
+
+        for statement in program.statements:
+            if isinstance(statement, ast.VarDecl):
+                init_type = self.require_value(statement.init)
+                if not is_assignable(statement.type_name, init_type):
+                    self.error(f"type mismatch: variable '{statement.name}' is declared as {statement.type_name}, but the initializer has type {init_type}", statement.init)
+                statement.type = statement.type_name
+                statement.init_type = init_type
 
         for statement in program.statements:
             if isinstance(statement, ast.FuncDecl) and not statement.external:
@@ -296,7 +309,9 @@ class Checker:
 
         elif isinstance(node, ast.PrintStmt):
             for argument in node.args:
-                self.require_value(argument)
+                argument_type = self.require_value(argument)
+                if argument_type == NIL:
+                    self.error("nil can only be used with an error value", argument)
 
         elif isinstance(node, ast.ExprStmt):
             self.check_expr(node.expr)
@@ -429,8 +444,14 @@ class Checker:
         elif isinstance(node, ast.BoolLit):
             type_name = "bool"
 
+        elif isinstance(node, ast.NilLit):
+            type_name = NIL
+
         elif isinstance(node, ast.Var):
             type_name = self.lookup(node.name, node)
+
+        elif isinstance(node, ast.QualifiedVar):
+            type_name = node.type_name
 
         elif isinstance(node, ast.Call):
             type_name = self.check_call(node)
@@ -516,6 +537,42 @@ class Checker:
         return type_name
 
     def check_call(self, node: ast.Call) -> str:
+        if node.module == "errors" and node.name == "New":
+            if len(node.args) != 1:
+                self.error(
+                    f"function 'errors.New' expects 1 argument(s), but {len(node.args)} were provided",
+                    node,
+                    len(node.name),
+                )
+            actual = self.require_value(node.args[0])
+            if actual != "string":
+                self.error(
+                    f"argument 1 of 'errors.New' has type {actual}, expected string",
+                    node.args[0],
+                )
+            node.arg_types = [actual]
+            node.return_types = ["error"]
+            return "error"
+
+        if node.name == "Message" and (node.module is not None or node.receiver is not None):
+            receiver_type = (self.require_value(node.receiver) if node.receiver is not None
+                             else self.lookup(node.module, node))
+            if receiver_type != "error":
+                self.error(
+                    f"method 'Message' is only defined for error, found {receiver_type}",
+                    node,
+                    len(node.name),
+                )
+            if node.args:
+                self.error(
+                    f"method 'Message' expects 0 argument(s), but {len(node.args)} were provided",
+                    node,
+                    len(node.name),
+                )
+            node.arg_types = ["error"]
+            node.return_types = ["string"]
+            return "string"
+
         if node.name == "len":
             if len(node.args) != 1:
                 self.error(
@@ -693,6 +750,8 @@ class Checker:
             )
 
         if op in ("==", "!="):
+            if {left, right} == {"error", NIL}:
+                return "bool"
             if left == right or (left in NUMERIC and right in NUMERIC):
                 return "bool"
             self.error(

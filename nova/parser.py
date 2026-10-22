@@ -7,7 +7,7 @@ from . import ast_nodes as ast
 from .diagnostics import NovaError
 from .lexer import Token
 
-TYPE_KEYWORDS = {"int", "float", "bool", "string"}
+TYPE_KEYWORDS = {"int", "float", "bool", "string", "error"}
 
 
 def describe(token: Token) -> str:
@@ -89,7 +89,14 @@ class Parser:
 
         statements = []
         while not self.at("eof"):
-            if self.at("public") or self.at("func") or self.at("extern"):
+            if self.at("public") and self.peek(1).kind == "var":
+                self.advance()
+                declaration = self.var_decl()
+                declaration.public = True
+                statements.append(declaration)
+            elif self.at("var"):
+                statements.append(self.var_decl())
+            elif self.at("public") or self.at("func") or self.at("extern"):
                 statements.append(self.func_decl())
             elif self.at("import"):
                 self.error("imports must appear before function declarations")
@@ -97,7 +104,7 @@ class Parser:
                 self.error("only one package declaration is allowed")
             else:
                 self.error(
-                    "only package, import and func declarations are allowed "
+                    "only package, import, func and var declarations are allowed "
                     "at the top level; put statements in 'func main() -> void'"
                 )
 
@@ -164,7 +171,7 @@ class Parser:
         elif self.at("func"):
             self.error("functions can only be declared at the top level")
         elif self.at("public"):
-            self.error("'public' is only allowed on top-level functions")
+            self.error("'public' is only allowed on top-level functions and variables")
         elif self.at("extern"):
             self.error("'extern' is only allowed on top-level functions")
         elif self.at("import") or self.at("package"):
@@ -343,7 +350,7 @@ class Parser:
             token.kind == "ident" and token.value == "any"
         ):
             self.error(
-                f"expected a type (int, float, bool, string or any), found {describe(token)}",
+                f"expected a type (int, float, bool, string, error or any), found {describe(token)}",
                 token,
             )
         self.advance()
@@ -576,6 +583,13 @@ class Parser:
                 type_name = self.parse_type()
                 self.expect(")", "')' to close the type assertion")
                 node = ast.TypeAssert(target=node, type_name=type_name, line=opening.line, col=opening.col)
+            elif self.at(".") and self.peek(1).kind == "ident" and self.peek(2).kind == "(":
+                self.advance()
+                member = self.advance()
+                args = self.arguments()
+                node = ast.Call(name=member.value, args=args, receiver=node,
+                                line=member.line, col=member.col, name_line=member.line,
+                                name_col=member.col)
             else:
                 break
         return node
@@ -609,26 +623,21 @@ class Parser:
         if token.kind == "false":
             self.advance()
             return ast.BoolLit(value=False, line=token.line, col=token.col)
+        if token.kind == "nil":
+            self.advance()
+            return ast.NilLit(line=token.line, col=token.col)
         if token.kind == "ident":
             self.advance()
             if self.at(".") and self.peek(1).kind != "(":
                 self.advance()
                 member = self.expect("ident", "a function name after '.'")
-                if not self.at("("):
-                    self.error(
-                        "package functions must be called with parentheses",
-                        member,
-                    )
-                args = self.arguments()
-                return ast.Call(
-                    name=member.value,
-                    module=token.value,
-                    args=args,
-                    line=token.line,
-                    col=token.col,
-                    name_line=member.line,
-                    name_col=member.col,
-                )
+                if self.at("("):
+                    args = self.arguments()
+                    return ast.Call(name=member.value, module=token.value, args=args,
+                                    line=token.line, col=token.col, name_line=member.line,
+                                    name_col=member.col)
+                return ast.QualifiedVar(module=token.value, name=member.value,
+                                        line=token.line, col=token.col)
             if self.at("("):
                 args = self.arguments()
                 return ast.Call(
