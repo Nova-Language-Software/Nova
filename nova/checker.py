@@ -90,6 +90,7 @@ class Checker:
         self.function_names: set = set()
         self.current_function: Optional[FunctionSig] = None
         self.loop_depth = 0
+        self.global_types: Dict[str, str] = {}
 
     # -- helpers -----------------------------------------------------------
     def error(self, message: str, node: ast.Node, length: int | None = None) -> None:
@@ -156,6 +157,11 @@ class Checker:
     def check(self, program: ast.Program) -> ast.Program:
         self.collect_functions(program)
         self.function_names |= set(getattr(program, "function_names", ()))
+        self.global_types = {
+            statement.symbol: statement.type_name
+            for statement in program.statements
+            if isinstance(statement, ast.VarDecl) and statement.symbol
+        }
 
         for statement in program.statements:
             if isinstance(statement, ast.VarDecl):
@@ -448,7 +454,13 @@ class Checker:
             type_name = NIL
 
         elif isinstance(node, ast.Var):
-            type_name = self.lookup(node.name, node)
+            try:
+                type_name = self.lookup(node.name, node)
+            except NovaError:
+                if node.symbol and node.symbol in self.global_types:
+                    type_name = self.global_types[node.symbol]
+                else:
+                    raise
 
         elif isinstance(node, ast.QualifiedVar):
             type_name = node.type_name

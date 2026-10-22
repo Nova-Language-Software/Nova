@@ -841,6 +841,9 @@ class CodeGenerator:
         for scope in reversed(self.scopes):
             if name in scope:
                 return scope[name]
+        symbol = getattr(node, "symbol", "")
+        if symbol and symbol in self.global_slots:
+            return self.global_slots[symbol]
         raise RuntimeError(f"unknown variable {name} at {node.line}:{node.col}")  # pragma: no cover
 
     def string_pointer(self, text: str) -> ir.Value:

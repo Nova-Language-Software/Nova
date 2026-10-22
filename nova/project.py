@@ -651,6 +651,9 @@ class _Loader:
         elif isinstance(node, ast.VarDeclMulti):
             self._rewrite_expression(node.init, source, package)
         elif isinstance(node, ast.Assign):
+            declaration = package.variables.get(node.name)
+            if declaration is not None:
+                node.symbol = declaration.symbol
             self._rewrite_expression(node.value, source, package)
         elif isinstance(node, ast.PrintStmt):
             for arg in node.args:
@@ -683,6 +686,11 @@ class _Loader:
 
     def _rewrite_expression(self, node: ast.Node, source: SourceFile, package: Package) -> None:
         if node is None:
+            return
+        if isinstance(node, ast.Var):
+            declaration = package.variables.get(node.name)
+            if declaration is not None:
+                node.symbol = declaration.symbol
             return
         if isinstance(node, ast.Call):
             if node.receiver is None:

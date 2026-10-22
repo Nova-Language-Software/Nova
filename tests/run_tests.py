@@ -808,15 +808,20 @@ import "com.test/fs"
 
 func main() -> void {
     print(fs.ErrNotPermission.Message())
+    print(fs.Get().Message())
 }
 ''',
             "libs/com.test/fs/fs.nv": '''
 package fs
 
 public var ErrNotPermission: error = errors.New("permission denied")
+
+public func Get() -> error {
+    return ErrNotPermission
+}
 ''',
         },
-        "permission denied\n",
+        "permission denied\npermission denied\n",
     ),
     (
         "project_imports_public",

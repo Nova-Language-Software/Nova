@@ -42,6 +42,7 @@ class NilLit(Node):
 @dataclass
 class Var(Node):
     name: str = ""
+    symbol: str = ""
 
 
 @dataclass
@@ -175,6 +176,7 @@ class VarDeclMulti(Node):
 class Assign(Node):
     name: str = ""
     value: Any = None
+    symbol: str = ""
 
 
 @dataclass
