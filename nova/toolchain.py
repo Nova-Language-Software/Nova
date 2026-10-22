@@ -5,6 +5,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -107,6 +108,25 @@ class Toolchain:
         )
 
 
+def _bundled_home() -> Optional[Path]:
+    """Return the root of a self-contained Nova installation, if any.
+
+    The MSI installs ``python/``, ``toolchain/`` and ``bin/`` side by side.
+    ``nova.cmd`` sets ``NOVA_HOME`` explicitly, but looking at the running
+    interpreter also makes ``python -m nova`` work from the bundled runtime.
+    """
+    override = os.environ.get("NOVA_HOME")
+    if override:
+        return Path(override)
+
+    executable = Path(sys.executable).resolve()
+    if executable.parent.name.lower() == "python":
+        root = executable.parent.parent
+        if (root / "toolchain" / "llvm" / "bin" / "clang.exe").exists():
+            return root
+    return None
+
+
 def _find_clang() -> Path:
     override = os.environ.get("NOVA_CLANG")
     if override:
@@ -114,6 +134,12 @@ def _find_clang() -> Path:
         if path.exists():
             return path
         raise ToolchainError(f"NOVA_CLANG points to a missing file: {override}")
+
+    home = _bundled_home()
+    if home is not None:
+        candidate = home / "toolchain" / "llvm" / "bin" / "clang.exe"
+        if candidate.exists():
+            return candidate
 
     on_path = shutil.which("clang")
     if on_path:
@@ -141,6 +167,10 @@ def _find_mingw() -> Optional[Path]:
     candidates: List[Path] = []
     if override:
         candidates.append(Path(override))
+
+    home = _bundled_home()
+    if home is not None:
+        candidates.append(home / "toolchain" / "mingw64")
 
     candidates.extend(
         [
@@ -189,6 +219,11 @@ def detect_toolchain() -> Toolchain:
         target_flags = [f"--target={triple}"]
         compile_flags = [f"-isystem{root / 'include'}", f"-L{root / 'lib'}"]
         link_flags = [f"-L{root / 'lib'}"]
+
+        # Prefer the lld that ships next to clang.  The self-contained
+        # installer deliberately does not ship MinGW's ld.exe and its DLLs.
+        if (clang.parent / "ld.lld.exe").exists():
+            link_flags.insert(0, "-fuse-ld=lld")
 
         gcc_lib = _gcc_library_dir(root)
         if gcc_lib is not None:

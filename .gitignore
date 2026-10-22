@@ -16,3 +16,10 @@ dist/
 vscode-extension/node_modules/
 vscode-extension/*.vsix
 vscode-extension/*.tgz
+
+# Windows installer build output
+installer/build/
+installer/dist/
+installer/.cache/
+*.wixpdb
+*.wixobj

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Nova"
+           Manufacturer="Nova Language"
+           Version="$(var.Version)"
+           Language="1033"
+           Codepage="1251"
+           UpgradeCode="26e98834-9e97-48be-bf64-050f6a30f1cc"
+           Scope="perMachine"
+           InstallerVersion="500"
+           Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Nova is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="NovaIcon" SourceFile="assets\nova.ico" />
+    <Property Id="ARPPRODUCTICON" Value="NovaIcon" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Mini-Qussa/nova" />
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="assets\license.rtf" />
+
+    <Feature Id="MainFeature" Title="Nova" Level="1">
+      <Files Include="$(var.StagingDir)\**" Directory="INSTALLFOLDER" />
+      <ComponentGroupRef Id="NovaIntegration" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Nova" />
+    </StandardDirectory>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="NovaIntegration" Directory="INSTALLFOLDER">
+      <Component Id="PathEnvironment" Guid="08651199-87e4-4794-9e9e-b4df935883bd" Bitness="always64">
+        <Environment Id="NovaPath"
+                     Name="PATH"
+                     Value="[INSTALLFOLDER]bin"
+                     Part="last"
+                     Action="set"
+                     System="yes"
+                     Permanent="no" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\Nova"
+                       Name="InstallDir"
+                       Type="string"
+                       Value="[INSTALLFOLDER]"
+                       KeyPath="yes" />
+        <RemoveRegistryKey Root="HKLM"
+                           Key="Software\Nova"
+                           Action="removeOnUninstall" />
+      </Component>
+
+      <Component Id="NovaFileAssociation" Guid="1184b448-8311-4141-8a26-aa0c992f5233" Bitness="always64">
+        <RegistryValue Root="HKLM"
+                       Key="Software\Classes\.nv"
+                       Type="string"
+                       Value="Nova.SourceFile"
+                       KeyPath="yes" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\Classes\Nova.SourceFile"
+                       Type="string"
+                       Value="Исходный файл nova" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\Classes\Nova.SourceFile"
+                       Name="FriendlyTypeName"
+                       Type="string"
+                       Value="Исходный файл nova" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\Classes\Nova.SourceFile\DefaultIcon"
+                       Type="string"
+                       Value="[INSTALLFOLDER]icons\nova.ico,0" />
+        <RemoveRegistryKey Root="HKLM"
+                           Key="Software\Classes\Nova.SourceFile"
+                           Action="removeOnUninstall" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>
