@@ -1,0 +1,117 @@
+{
+  "name": "nova-language",
+  "displayName": "Nova",
+  "description": "Nova language support: syntax highlighting, completion, hover, go to definition and a language server.",
+  "version": "0.2.0",
+  "publisher": "nova-lang",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "nova",
+    "language-server",
+    "lsp"
+  ],
+  "activationEvents": [
+    "onLanguage:nova",
+    "onLanguage:nova-project"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "nova",
+        "aliases": [
+          "Nova",
+          "nova"
+        ],
+        "extensions": [
+          ".nv"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/nova.svg",
+          "dark": "./icons/nova.svg"
+        }
+      },
+      {
+        "id": "nova-project",
+        "aliases": [
+          "Nova Project",
+          "nova-project"
+        ],
+        "extensions": [
+          ".pro"
+        ],
+        "configuration": "./language-configuration-pro.json",
+        "icon": {
+          "light": "./icons/nova.svg",
+          "dark": "./icons/nova.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nova",
+        "scopeName": "source.nova",
+        "path": "./syntaxes/nova.tmLanguage.json"
+      },
+      {
+        "language": "nova-project",
+        "scopeName": "source.nova-project",
+        "path": "./syntaxes/nova-project.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Nova",
+      "properties": {
+        "nova.server.command": {
+          "type": "string",
+          "default": "nova",
+          "description": "Command used to start the Nova language server. Use 'python' with server.args ['-m', 'nova', 'lsp'] if the CLI is not on PATH."
+        },
+        "nova.server.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "lsp"
+          ],
+          "description": "Arguments for the Nova language server command."
+        },
+        "nova.server.cwd": {
+          "type": "string",
+          "default": "",
+          "description": "Working directory for the language server. Leave empty to use the workspace folder."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[nova]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4
+      },
+      "[nova-project]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2
+      }
+    },
+    "commands": [
+      {
+        "command": "nova.restartServer",
+        "title": "Nova: Restart Language Server"
+      }
+    ]
+  },
+  "scripts": {
+    "check": "node --check src/extension.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "name": "Nova",
+  "scopeName": "source.nova",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#package" },
+    { "include": "#function-declaration" },
+    { "include": "#builtin-functions" },
+    { "include": "#types" },
+    { "include": "#boolean-literals" },
+    { "include": "#word-operators" },
+    { "include": "#keywords" },
+    { "include": "#function-calls" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.nova",
+          "begin": "//",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.nova" }
+          },
+          "end": "$"
+        },
+        {
+          "name": "comment.block.nova",
+          "begin": "/\\*",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.begin.nova" }
+          },
+          "end": "\\*/",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.comment.end.nova" }
+          }
+        }
+      ]
+    },
+    "package": {
+      "match": "\\b(package)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.control.package.nova" },
+        "2": { "name": "entity.name.namespace.nova" }
+      }
+    },
+    "function-declaration": {
+      "match": "\\b(func)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "storage.type.function.nova" },
+        "2": { "name": "entity.name.function.nova" }
+      }
+    },
+    "builtin-functions": {
+      "match": "\\b(print|len|type|gc)\\s*(?=\\()",
+      "captures": {
+        "1": { "name": "support.function.builtin.nova" }
+      }
+    },
+    "function-calls": {
+      "patterns": [
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\.\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": { "name": "variable.other.namespace.nova" },
+            "2": { "name": "entity.name.function.nova" }
+          }
+        },
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": { "name": "entity.name.function.nova" }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.nova",
+          "begin": "\"",
+          "end": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.nova" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.nova" }
+          },
+          "patterns": [
+            {
+              "match": "\\\\(?:n|t|r|\\\\|\"|0)",
+              "name": "constant.character.escape.nova"
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "\\b\\d+\\.\\d+(?:[eE][+-]?\\d+)?\\b",
+          "name": "constant.numeric.float.nova"
+        },
+        {
+          "match": "\\b\\d+\\b",
+          "name": "constant.numeric.integer.nova"
+        }
+      ]
+    },
+    "types": {
+      "match": "\\b(int|float|bool|string|void|any)\\b",
+      "captures": {
+        "1": { "name": "storage.type.nova" }
+      }
+    },
+    "boolean-literals": {
+      "match": "\\b(true|false)\\b",
+      "captures": {
+        "1": { "name": "constant.language.boolean.nova" }
+      }
+    },
+    "word-operators": {
+      "match": "\\b(and|or|not)\\b",
+      "captures": {
+        "1": { "name": "keyword.operator.word.nova" }
+      }
+    },
+    "keywords": {
+      "match": "\\b(import|func|public|extern|owned|var|return|if|else|while|for|break|continue|as)\\b",
+      "captures": {
+        "1": { "name": "keyword.control.nova" }
+      }
+    },
+    "operators": {
+      "match": "==|!=|<=|>=|&&|\\|\\||[-+*/%=<>!]",
+      "name": "keyword.operator.nova"
+    },
+    "punctuation": {
+      "match": "[{}()\\[\\],.:;]",
+      "name": "punctuation.separator.nova"
+    }
+  }
+}

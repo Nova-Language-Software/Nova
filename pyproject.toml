@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nova-lang"
+version = "0.2.0"
+description = "Nova: a small statically typed language that compiles to native code via LLVM"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["llvmlite>=0.40"]
+
+[project.scripts]
+nova = "nova.cli:entrypoint"
+
+[tool.setuptools]
+packages = ["nova"]
+
+[tool.setuptools.package-data]
+nova = ["runtime.c"]

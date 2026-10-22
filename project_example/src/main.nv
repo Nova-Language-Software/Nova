@@ -1,0 +1,13 @@
+package main
+
+import {
+    "com.nova/lib1/v1"
+    "com.nova/lib1/v2"
+    "com.nova/lib2"
+}
+
+func main() -> void {
+    lv1.Hello()
+    lv2.World()
+    l2.Char()
+}

@@ -1,0 +1,19 @@
+package main
+
+// These functions live in c/ffi.c.  The default C symbol is the Nova name;
+// use `as "name"` when the C function has a different name.
+extern func c_add(a: int, b: int) -> int
+extern func c_scale(x: float, n: int) -> float
+extern func c_is_even(x: int) -> bool
+extern func c_not(b: bool) -> bool
+extern func c_label() -> string
+extern func c_echo(s: string) -> void
+
+func main() -> void {
+    print(c_add(2, 3))
+    print(c_scale(1.5, 2))
+    print(c_is_even(4))
+    print(c_not(false))
+    print(c_label())
+    c_echo("Nova")
+}

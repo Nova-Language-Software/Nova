@@ -1,0 +1,10 @@
+// Первая программа на Nova.
+package main
+
+func main() -> void {
+    var name: int = 1
+    var version: int = 1
+
+    print("Hello from govno", name, " !")
+    print("version:", version)
+}

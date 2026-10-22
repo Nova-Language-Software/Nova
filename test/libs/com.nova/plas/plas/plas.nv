@@ -1,0 +1,3 @@
+package plas
+
+public func plas(one: int, two: int) -> int { return one + two }

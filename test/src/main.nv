@@ -1,0 +1,9 @@
+package main
+
+import{"test_project/plas"}
+import{"com.nova/plas"}
+func main() -> void {
+    print("Hello from test_project!")
+    print(plas.plas(1,2))
+    print(main_plas.main_plas(1,2))
+}

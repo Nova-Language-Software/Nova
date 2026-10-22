@@ -1,0 +1,25 @@
+// Функции: параметры, рекурсия, void и несколько возвращаемых значений.
+package main
+
+func fib(n: int) -> int {
+    if (n < 2) {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+
+func divmod(a: int, b: int) -> int, int {
+    return a / b, a % b
+}
+
+func greet(name: string) -> void {
+    print("Hello,", name)
+}
+
+func main() -> void {
+    greet("Nova")
+    print("fib(10) =", fib(10))
+
+    var quotient: int, remainder: int = divmod(17, 5)
+    print("17 / 5 =", quotient, "remainder", remainder)
+}

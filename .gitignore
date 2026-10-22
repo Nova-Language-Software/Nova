@@ -1,0 +1,18 @@
+# Build artifacts
+build/
+*.exe
+*.o
+*.obj
+*.ll
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+
+# VS Code extension
+vscode-extension/node_modules/
+vscode-extension/*.vsix
+vscode-extension/*.tgz

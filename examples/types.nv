@@ -1,0 +1,20 @@
+// Все базовые типы и приведение int -> float.
+package main
+
+func main() -> void {
+    var count: int = 42
+    var pi: float = 3.14159
+    var running: bool = true
+    var title: string = "types"
+
+    print("int:   ", count)
+    print("float: ", pi)
+    print("bool:  ", running)
+    print("string:", title)
+
+    var widened: float = count
+    print("widened:", widened)
+
+    print("sum:", count + 0.5)
+    print("concat:", title + "!")
+}

@@ -1,0 +1,5 @@
+package lv2
+
+public func World() -> void {
+    print("World")
+}

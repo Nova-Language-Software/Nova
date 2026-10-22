@@ -1,0 +1,7 @@
+package main_plas
+
+import{"com.nova/plas/plas"}
+
+public func main_plas(one:int,two:int) ->int{
+    return plas.plas(one,two)
+}
